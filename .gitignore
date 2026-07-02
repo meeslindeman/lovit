@@ -1,0 +1,60 @@
+# --- OS files ---
+.DS_Store
+Thumbs.db
+
+# --- Python cache ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pdb
+*.pyc
+
+# --- Virtual environments ---
+.env
+.venv
+env/
+venv/
+*.conda
+*.env
+
+# --- Jupyter Notebook checkpoints ---
+.ipynb_checkpoints/
+
+# --- Logs ---
+*.log
+*.out
+
+# --- Build / packaging ---
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# --- IDE / editor settings ---
+.vscode/
+.idea/
+*.swp
+
+# --- PyTorch / ML artifacts ---
+*.pt
+*.pth
+*.ckpt
+
+# --- Data files (optional, depending on project) ---
+data/
+*.csv
+*.tsv
+*.npz
+*.npy
+
+# --- Miscellaneous ---
+*.job
+wandb/
+sweeps/
+
+.claude
+HierVision/
+checkpoints/
+checkpoints_final/
+plotting/plots/
