@@ -1,42 +1,3 @@
-"""
-Hierarchical evaluation of ViT models.
-
-Metrics follow the evaluation protocol of:
-
-  HyCoCLIP / Wanyan et al. — which uses the framework of
-  Kosmopoulos et al. (2015) "Evaluation measures for hierarchical
-  classification: a unified view and novel approaches", DMKD.
-
-For a pair (ŷ, y) of predicted and true class:
-
-  TIE  ↓  Tree-Induced Error (Dekel et al., 2004): path distance between
-           ŷ and y in the class graph.  With unit edge weights this equals
-           depth(ŷ) + depth(y) - 2·depth(LCA(ŷ,y)).  Zero for a correct
-           prediction.
-
-  LCA  ↓  LCA error: height of the LCA node (length of the longest path
-           downward from LCA to any leaf in its subtree).  Zero for a
-           correct prediction (LCA = the leaf itself).
-
-  J    ↑  Jaccard similarity of ancestor sets (ancestors include the node
-           itself): |Ŷanc ∩ Yanc| / |Ŷanc ∪ Yanc|.
-
-  P_H  ↑  Hierarchical precision: |Ŷanc ∩ Yanc| / |Ŷanc|.
-
-  R_H  ↑  Hierarchical recall:    |Ŷanc ∩ Yanc| / |Yanc|.
-
-All five are averaged over all predictions (correct predictions contribute
-TIE=0, LCA=0, J=P_H=R_H=1).
-
-CIFAR-100    : uses hierarchy_cfiar100.json (node ids 0-99 = class indices).
-Tiny ImageNet: uses hierarchy_tiny_imagenet.json (pre-built from WordNet via
-               NLTK using the primary hypernym path → proper tree).
-
-Usage (run from repo root with the hvit conda env):
-  python experiments/hyperbolic/eval_hierarchy.py --dataset cifar100
-  python experiments/hyperbolic/eval_hierarchy.py --dataset tiny_imagenet
-"""
-
 import argparse
 import sys
 from dataclasses import fields
@@ -47,7 +8,7 @@ import numpy as np
 import networkx as nx
 import torch
 
-# ── repo path setup ───────────────────────────────────────────────────────────
+# repo path setup 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "experiments" / "main"))
@@ -55,7 +16,7 @@ sys.path.insert(0, str(REPO_ROOT / "experiments" / "main"))
 from config_base import Config
 from data_utils import get_dataset, get_dataloader
 
-# ── model builder (mirrors train.py) ─────────────────────────────────────────
+# model builder
 def build_model(model_name: str, cfg):
     from dataclasses import asdict
     if model_name == "euclidean":
@@ -94,7 +55,7 @@ def cfg_from_checkpoint(path: str) -> Config:
     return Config(**{k: v for k, v in state["config"].items() if k in init_names})
 
 
-# ── hierarchy loading ─────────────────────────────────────────────────────────
+# hierarchy loading
 def load_tree(json_path: Path, num_classes: int) -> tuple[nx.DiGraph, list, int]:
     data = json.loads(json_path.read_text())
     tree = nx.DiGraph()
@@ -111,7 +72,7 @@ def load_tree(json_path: Path, num_classes: int) -> tuple[nx.DiGraph, list, int]
     return tree, [c2n[i] for i in range(num_classes)], roots[0]
 
 
-# ── precomputed tree properties ───────────────────────────────────────────────
+# precomputed tree properties 
 def compute_node_depths(tree: nx.DiGraph, root) -> dict:
     return nx.single_source_shortest_path_length(tree, root)
 
@@ -169,7 +130,7 @@ def precompute_pairwise(tree, root, class_nodes):
     return tie_mat, lca_h_mat, ancestor_sets, heights[root]
 
 
-# ── inference ─────────────────────────────────────────────────────────────────
+# inference
 @torch.no_grad()
 def get_predictions(model, loader, device):
     model.eval()
@@ -181,7 +142,7 @@ def get_predictions(model, loader, device):
     return np.concatenate(all_preds), np.concatenate(all_labels)
 
 
-# ── metrics (Kosmopoulos et al. 2015; Dekel et al. 2004) ─────────────────────
+# metrics
 def compute_metrics(preds, labels, tie_mat, lca_h_mat, ancestor_sets):
     """
     TIE ↓, LCA ↓, J ↑, P_H ↑, R_H ↑ averaged over all predictions.
@@ -210,7 +171,7 @@ def compute_metrics(preds, labels, tie_mat, lca_h_mat, ancestor_sets):
     }
 
 
-# ── main ──────────────────────────────────────────────────────────────────────
+# main 
 CHECKPOINTS = {
     "cifar100": {
         "euclidean":  "checkpoints_final/advanced/cifar100/euclidean_base/euclidean_cifar100.pt",
@@ -249,7 +210,7 @@ def main():
     device = torch.device(args.device)
     print(f"Device: {device}  |  Dataset: {args.dataset}")
 
-    # ── build hierarchy ───────────────────────────────────────────────────────
+    # build hierarchy
     print("\nBuilding hierarchy...")
     num_classes = NUM_CLASSES[args.dataset]
     tree, class_nodes, root = load_tree(HIER_JSON[args.dataset], num_classes)
@@ -260,7 +221,7 @@ def main():
         tree, root, class_nodes)
     print(f"  Tree height: {tree_height}  Done.")
 
-    # ── load data ─────────────────────────────────────────────────────────────
+    # load data 
     dataset, _ = get_dataset(
         args.dataset, data_dir=str(REPO_ROOT / args.data_dir),
         validation_size=5000, augmentation="simple"
@@ -269,7 +230,7 @@ def main():
     loader = loaders[args.split]
     print(f"\nEvaluating on {args.split} split: {len(loader.dataset)} samples")
 
-    # ── evaluate each model ───────────────────────────────────────────────────
+    # evaluate each model
     results = {}
     for model_name in args.models:
         ckpt_path = REPO_ROOT / CHECKPOINTS[args.dataset][model_name]
@@ -292,7 +253,7 @@ def main():
               f"  J={m['J']:.3f}  P_H={m['P_H']:.3f}  R_H={m['R_H']:.3f}")
         del model
 
-    # ── summary table ─────────────────────────────────────────────────────────
+    # summary table
     print("\n" + "=" * 80)
     print(f"Hierarchical Evaluation  |  {args.dataset}  {args.split}  "
           f"tree_height={tree_height}")

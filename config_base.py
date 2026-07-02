@@ -58,8 +58,10 @@ class Config:
 
     # Hyperbolic
     curvature: float = 1.0
-    learn_k: bool = False       # learnable curvature (HexFormer)
-    clip_features: float = 1.0  # clipping radius for euclidean→hyperbolic projection (HexFormer hybrid)
+    learn_k: bool = False  # learnable curvature (HexFormer)
+    clip_features: float = (
+        1.0  # clipping radius for euclidean→hyperbolic projection (HexFormer hybrid)
+    )
 
     # LorentzViT
     residual_weight_init: float = 0.0
@@ -84,7 +86,3 @@ class Config:
             )
         for k, v in DATASET_CONFIGS[self.dataset].items():
             setattr(self, k, v)
-
-
-# Alias so existing code (idmm, adversarial) that imports BaseConfig keeps working
-BaseConfig = Config
