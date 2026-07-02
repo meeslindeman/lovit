@@ -5,14 +5,14 @@ Fully hyperbolic architectures, built predominantly on the Lorentz model, have b
 ## Repository structure
 
 ```
-config_base.py            Shared Config dataclass (training/arch hyperparameters + dataset presets)
+config_base.py            Shared Config dataclass
 environment.yml           Conda environment
 run.sh                    Convenience script to launch a training run
 
 vit/                      Euclidean ViT baseline
 vit_hyperbolic/           LoViT — intrinsic Lorentz ViT (this paper)
-vit_hypercore/            Extrinsic hyperbolic ViT baseline (HyperCore-style ops)
-vit_hexformer/            Extrinsic hyperbolic ViT baseline (Lorentz encoder + Lorentz decoder)
+vit_hypercore/            HyperCore ViT baseline
+vit_hexformer/            HexFormer ViT baseline 
 
 experiments/main/         Training entry point + data loading utilities
 experiments/hyperbolic/   Hierarchical (WordNet / superclass) evaluation
